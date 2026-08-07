@@ -135,32 +135,71 @@ describe('CrDetailComponent', () => {
 			imports: [CrDetailComponent],
 			providers: [{ provide: SessionService, useValue: { user: users.approver } }],
 		});
-	
+
 		await TestBed.compileComponents();
-	
+
 		const api = TestBed.inject(CrApiService);
-	
+
 		const fixture = TestBed.createComponent(CrDetailComponent);
 		fixture.componentInstance.id = 'CR-1';
-	
+
 		// Load the CR normally.
 		fixture.detectChanges();
 		await flush();
 		fixture.detectChanges();
-	
+
 		// Only the approve call should be slow.
 		api.latencyMs = 20;
-	
+
 		const approveSpy = jest.spyOn(api, 'approve');
-	
+
 		const firstCall = fixture.componentInstance.approve();
 		const secondCall = fixture.componentInstance.approve();
-	
+
 		await Promise.all([firstCall, secondCall]);
 		fixture.detectChanges();
-	
+
 		expect(approveSpy).toHaveBeenCalledTimes(1);
 	});
 
-	
+	it('shows an action error when reject fails and keeps the CR pending', async () => {
+		TestBed.configureTestingModule({
+			imports: [CrDetailComponent],
+			providers: [{ provide: SessionService, useValue: { user: users.approver } }],
+		});
+
+		await TestBed.compileComponents();
+
+		const api = TestBed.inject(CrApiService);
+
+		const fixture = TestBed.createComponent(CrDetailComponent);
+		fixture.componentInstance.id = 'CR-1';
+
+		fixture.detectChanges();
+		await flush();
+		fixture.detectChanges();
+
+		// Give a valid rejection reason.
+		fixture.componentInstance.rejectControl.setValue('Budget exceeds limit');
+
+		// Fail the reject request (after the initial load succeeded).
+		api.failNext = true;
+
+		await fixture.componentInstance.reject();
+		await flush();
+		fixture.detectChanges();
+
+		const error = fixture.nativeElement.querySelector('.cr-actions__error');
+		expect(error).not.toBeNull();
+		expect(error.textContent).toContain('Network error');
+
+		const status = fixture.nativeElement.querySelector('.cr-status');
+		expect(status.getAttribute('data-status')).toBe('PENDING_APPROVAL');
+		expect(status.textContent).toContain('PENDING_APPROVAL');
+
+		// The reject form should still be visible because the CR was not rejected.
+		expect(
+			fixture.nativeElement.querySelector('.cr-actions__reject')
+		).not.toBeNull();
+	});
 });
