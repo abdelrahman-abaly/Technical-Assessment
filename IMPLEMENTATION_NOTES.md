@@ -42,7 +42,11 @@ The loading, loaded, empty, and error states were already implemented correctly,
 
 * **Reject validation**
 
-  Added `Validators.required` to the rejection reason control. As a result, the Reject button stays disabled until the user enters a valid reason.
+  Added `Validators.required` plus a custom `notBlankValidator` to the rejection reason control, so a reason made only of whitespace is treated as invalid, not just an empty string. The reason is also trimmed (`.trim()`) before it's sent to the API. As a result, the Reject button stays disabled until the user enters a real, non-blank reason.
+
+* **Permission logic extraction**
+
+  Extracted the shared status/policy checks behind `canApprove` and `canReject` into two private getters, `isActionableStatus` and `hasApprovePolicy`, so the "pending status + approve policy" rule is defined once instead of being duplicated across both public getters.
 
 * **Approve flow**
 
@@ -62,7 +66,7 @@ The loading, loaded, empty, and error states were already implemented correctly,
 
 ### Task 5 – Tests
 
-Added new tests across the existing spec files (16 tests in total, all passing).
+Added new tests across the existing spec files (18 tests in total, all passing).
 
 **`cr-list.component.spec.ts`**
 
@@ -75,6 +79,8 @@ Added new tests across the existing spec files (16 tests in total, all passing).
 * Verified that the timeline is displayed in chronological order.
 * Verified that read-only users cannot access the reject action.
 * Verified that a rejection reason is required before submission.
+* Verified that a whitespace-only reason is also treated as invalid.
+* Verified that the reason is trimmed before being sent to the API.
 * Verified that a successful reject updates both the request status and the audit timeline.
 * Verified that failed approve/reject actions display an error while keeping the previously loaded request visible.
 * Verified that duplicate approve requests are ignored while another approval is already in progress.
@@ -109,7 +115,7 @@ During the implementation I tried to preserve a few rules that should always rem
 | Only pending requests can be approved or rejected.                    | `canApprove` and `canReject` both require `detail.status === 'PENDING_APPROVAL'`.                             |
 | Only users with the required permission can perform approval actions. | Both getters also rely on `canApprovePolicy(session.user)`.                                                   |
 | Read-only users should not see actionable reject controls.            | The reject section is conditionally rendered with `*ngIf="canReject"` instead of simply disabling the button. |
-| Reject always requires a reason.                                      | `rejectControl` uses `Validators.required`, and the button remains disabled while the control is invalid.     |
+| Reject always requires a non-blank reason (whitespace alone doesn't count). | `rejectControl` uses `Validators.required` and a custom `notBlankValidator`; the reason is also trimmed before it's sent to the API. |
 | Duplicate submissions should never happen.                            | Both action methods immediately return if `submitting` is already `true`.                                     |
 | A failed action should never discard the loaded request.              | Failures only update `actionError`; the current `ViewState` remains unchanged.                                |
 | The component should always leave the submitting state.               | Both action methods reset `submitting` inside a `finally` block.                                              |
@@ -139,10 +145,6 @@ During the implementation I made a few assumptions based on the provided codebas
 
   The permission model only defines `read`, `approve`, and `apply` actions. Since there isn't a dedicated reject permission, I assumed that a user who is allowed to approve a change request is also allowed to reject it. Instead of extending the permission model, I reused the existing `canApprovePolicy()` helper.
 
-* **A rejection reason only needs to be present.**
-
-  I used `Validators.required` without trimming whitespace or adding custom validation. For this assessment, I considered checking for a non-empty value sufficient. In a production application, I would likely reject whitespace-only input as well.
-
 * **The list and detail views manage their own state independently.**
 
   Approving or rejecting a request updates the detail view but doesn't automatically refresh the already-loaded list. Based on the project README, I treated this as outside the scope of the exercise since both components own separate `ViewState` instances. In a real application, I would solve this with shared state management or by refreshing the list after a successful action.
@@ -168,8 +170,6 @@ Every change that ended up in the submission was reviewed and typed by me. I adj
 If I had more time, there are a few areas I would improve beyond the assessment requirements.
 
 * Refresh the list automatically after a successful approve or reject action so both screens always stay synchronized.
-
-* Improve rejection validation by trimming the input and rejecting whitespace-only reasons.
 
 * Add more failure-path tests for the list component to match the coverage already added for the detail component.
 
