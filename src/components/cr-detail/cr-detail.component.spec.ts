@@ -103,4 +103,64 @@ describe('CrDetailComponent', () => {
 		const rejectSection = fixture.nativeElement.querySelector('.cr-actions__reject');
 		expect(rejectSection).toBeNull();
 	});
+	it('disables Reject until a reason is entered', async () => {
+		const fixture = await render(users.approver, 'CR-1');
+
+		const rejectBtn: HTMLButtonElement = fixture.nativeElement.querySelector('.cr-actions__reject-btn');
+		expect(rejectBtn.disabled).toBe(true);
+
+		fixture.componentInstance.rejectControl.setValue('Budget exceeds limit');
+		fixture.detectChanges();
+
+		expect(rejectBtn.disabled).toBe(false);
+	});
+
+	it('rejects a CR and updates the status and timeline', async () => {
+		const fixture = await render(users.approver, 'CR-1');
+
+		fixture.componentInstance.rejectControl.setValue('Budget exceeds limit');
+		await fixture.componentInstance.reject();
+		await flush();
+		fixture.detectChanges();
+
+		const status = fixture.nativeElement.querySelector('.cr-status');
+		expect(status.getAttribute('data-status')).toBe('REJECTED');
+
+		const lastNote = fixture.nativeElement.querySelector('.cr-timeline__entry:last-child .cr-timeline__note');
+		expect(lastNote.textContent).toContain('Budget exceeds limit');
+	});
+
+	it('ignores a second approve call while the first is still in flight', async () => {
+		TestBed.configureTestingModule({
+			imports: [CrDetailComponent],
+			providers: [{ provide: SessionService, useValue: { user: users.approver } }],
+		});
+	
+		await TestBed.compileComponents();
+	
+		const api = TestBed.inject(CrApiService);
+	
+		const fixture = TestBed.createComponent(CrDetailComponent);
+		fixture.componentInstance.id = 'CR-1';
+	
+		// Load the CR normally.
+		fixture.detectChanges();
+		await flush();
+		fixture.detectChanges();
+	
+		// Only the approve call should be slow.
+		api.latencyMs = 20;
+	
+		const approveSpy = jest.spyOn(api, 'approve');
+	
+		const firstCall = fixture.componentInstance.approve();
+		const secondCall = fixture.componentInstance.approve();
+	
+		await Promise.all([firstCall, secondCall]);
+		fixture.detectChanges();
+	
+		expect(approveSpy).toHaveBeenCalledTimes(1);
+	});
+
+	
 });
