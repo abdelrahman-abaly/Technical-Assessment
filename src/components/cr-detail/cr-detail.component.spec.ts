@@ -110,7 +110,7 @@ describe('CrDetailComponent', () => {
 
 		expect(rejectBtn.disabled).toBe(false);
 	});
-	
+
 	it('keeps Reject disabled when the reason is only whitespace', async () => {
 		const fixture = await render(users.approver, 'CR-1');
 
@@ -119,9 +119,35 @@ describe('CrDetailComponent', () => {
 		fixture.componentInstance.rejectControl.setValue('   ');
 		fixture.detectChanges();
 
+		expect(fixture.componentInstance.rejectControl.invalid).toBe(true);
 		expect(rejectBtn.disabled).toBe(true);
 	});
 
+	it('trims the reason before sending it to the API', async () => {
+		TestBed.configureTestingModule({
+			imports: [CrDetailComponent],
+			providers: [{ provide: SessionService, useValue: { user: users.approver } }],
+		});
+
+		await TestBed.compileComponents();
+
+		const api = TestBed.inject(CrApiService);
+		const rejectSpy = jest.spyOn(api, 'reject');
+
+		const fixture = TestBed.createComponent(CrDetailComponent);
+		fixture.componentInstance.id = 'CR-1';
+
+		fixture.detectChanges();
+		await flush();
+		fixture.detectChanges();
+
+		fixture.componentInstance.rejectControl.setValue('   Budget exceeds limit   ');
+		await fixture.componentInstance.reject();
+		await flush();
+		fixture.detectChanges();
+
+		expect(rejectSpy).toHaveBeenCalledWith(users.approver, 'CR-1', expect.any(String), 'Budget exceeds limit');
+	});
 
 	it('rejects a CR and updates the status and timeline', async () => {
 		const fixture = await render(users.approver, 'CR-1');
