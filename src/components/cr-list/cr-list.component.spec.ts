@@ -47,4 +47,16 @@ describe('CrListComponent', () => {
 		rows = fixture.nativeElement.querySelectorAll('.cr-list__row');
 		expect(rows.length).toBe(3);
 	});
+
+	it('shows a "no matches" message when the filter excludes all rows', async () => {
+		const fixture = await render(users.approver);
+
+		fixture.componentInstance.onFilterChange('CANCELLED'); // no CR-1/2/3 has this status
+		fixture.detectChanges();
+
+		const message = fixture.nativeElement.querySelector('.cr-list__empty');
+		expect(message).not.toBeNull();
+		expect(message.textContent).toContain('match this filter');
+		expect(fixture.nativeElement.querySelector('.cr-list__table')).toBeNull();
+	});
 });

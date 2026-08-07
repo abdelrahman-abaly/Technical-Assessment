@@ -57,4 +57,9 @@ export class CrListComponent implements OnInit {
 		const rows = this.state.data ?? [];
 		return this.statusFilter === 'ALL' ? rows : rows.filter((cr) => cr.status === this.statusFilter);
 	}
+
+	/** True when the org has data, but the current filter matches none of it. */
+	get hasNoFilterMatches(): boolean {
+		return this.state.status === 'loaded' && this.visibleRows.length === 0;
+	}
 }
