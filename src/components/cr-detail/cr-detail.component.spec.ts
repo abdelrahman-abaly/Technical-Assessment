@@ -3,6 +3,7 @@ import { CrDetailComponent } from './cr-detail.component';
 import { SessionService } from '../../session/session.service';
 import { users } from '../../api/fixtures';
 import { ReqUser } from '../../models/cr.models';
+import { CrApiService } from '../../api/cr-api.service';
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
@@ -30,5 +31,38 @@ describe('CrDetailComponent', () => {
 		const fixture = await render(users.viewer, 'CR-1'); // viewer: cr_r_o only; CR-1 is PENDING_APPROVAL
 		const approveBtn: HTMLButtonElement = fixture.nativeElement.querySelector('.cr-actions__approve');
 		expect(approveBtn.disabled).toBe(true);
+	});
+
+	it('shows an action error when approve fails and keeps the CR pending', async () => {
+		TestBed.configureTestingModule({
+			imports: [CrDetailComponent],
+			providers: [{ provide: SessionService, useValue: { user: users.approver } }],
+		});
+
+		await TestBed.compileComponents();
+
+		const api = TestBed.inject(CrApiService);
+
+		const fixture = TestBed.createComponent(CrDetailComponent);
+		fixture.componentInstance.id = 'CR-1';
+
+		fixture.detectChanges();
+		await flush();
+		fixture.detectChanges();
+
+		// Fail the approve call (after the initial load succeeded).
+		api.failNext = true;
+
+		await fixture.componentInstance.approve();
+		await flush();
+		fixture.detectChanges();
+
+		const error = fixture.nativeElement.querySelector('.cr-actions__error');
+		expect(error).not.toBeNull();
+		expect(error.textContent).toContain('Network error');
+
+		const status = fixture.nativeElement.querySelector('.cr-status');
+		expect(status.getAttribute('data-status')).toBe('PENDING_APPROVAL');
+		expect(status.textContent).toContain('PENDING_APPROVAL');
 	});
 });
