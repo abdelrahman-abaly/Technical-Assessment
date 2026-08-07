@@ -31,20 +31,27 @@ describe('CrListComponent', () => {
 		expect(fixture.nativeElement.querySelector('.cr-list__table')).toBeNull();
 	});
 
-	it('filters the visible rows by status and restores them when set back to ALL', async () => {
+	it('filters the visible rows by status', async () => {
 		const fixture = await render(users.approver);
 
 		fixture.componentInstance.onFilterChange('APPLIED');
 		fixture.detectChanges();
 
-		let rows = fixture.nativeElement.querySelectorAll('.cr-list__row');
+		const rows = fixture.nativeElement.querySelectorAll('.cr-list__row');
 		expect(rows.length).toBe(1);
 		expect(rows[0].textContent).toContain('CR-2');
+	});
+
+	it('restores the full list when the filter is set back to ALL', async () => {
+		const fixture = await render(users.approver);
+
+		fixture.componentInstance.onFilterChange('APPLIED');
+		fixture.detectChanges();
 
 		fixture.componentInstance.onFilterChange('ALL');
 		fixture.detectChanges();
 
-		rows = fixture.nativeElement.querySelectorAll('.cr-list__row');
+		const rows = fixture.nativeElement.querySelectorAll('.cr-list__row');
 		expect(rows.length).toBe(3);
 	});
 

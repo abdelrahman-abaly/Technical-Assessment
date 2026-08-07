@@ -7,17 +7,32 @@ import { CrApiService } from '../../api/cr-api.service';
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
-async function render(user: ReqUser, id: string): Promise<ComponentFixture<CrDetailComponent>> {
+interface DetailFixture {
+	fixture: ComponentFixture<CrDetailComponent>;
+	api: CrApiService;
+}
+
+/** Sets up the component, loads the given CR, and returns both the fixture and the
+ * injected `CrApiService` so callers can control `latencyMs`/`failNext` for later calls. */
+async function createFixture(user: ReqUser, id: string): Promise<DetailFixture> {
 	TestBed.configureTestingModule({
 		imports: [CrDetailComponent],
 		providers: [{ provide: SessionService, useValue: { user } }],
 	});
 	await TestBed.compileComponents();
+
+	const api = TestBed.inject(CrApiService);
 	const fixture = TestBed.createComponent(CrDetailComponent);
 	fixture.componentInstance.id = id;
 	fixture.detectChanges(); // ngOnInit -> load()
 	await flush(); // let the mock API resolve
 	fixture.detectChanges(); // render the loaded state
+
+	return { fixture, api };
+}
+
+async function render(user: ReqUser, id: string): Promise<ComponentFixture<CrDetailComponent>> {
+	const { fixture } = await createFixture(user, id);
 	return fixture;
 }
 
@@ -34,21 +49,7 @@ describe('CrDetailComponent', () => {
 	});
 
 	it('shows an action error when approve fails and keeps the CR pending', async () => {
-		TestBed.configureTestingModule({
-			imports: [CrDetailComponent],
-			providers: [{ provide: SessionService, useValue: { user: users.approver } }],
-		});
-
-		await TestBed.compileComponents();
-
-		const api = TestBed.inject(CrApiService);
-
-		const fixture = TestBed.createComponent(CrDetailComponent);
-		fixture.componentInstance.id = 'CR-1';
-
-		fixture.detectChanges();
-		await flush();
-		fixture.detectChanges();
+		const { fixture, api } = await createFixture(users.approver, 'CR-1');
 
 		// Fail the approve call (after the initial load succeeded).
 		api.failNext = true;
@@ -124,22 +125,8 @@ describe('CrDetailComponent', () => {
 	});
 
 	it('trims the reason before sending it to the API', async () => {
-		TestBed.configureTestingModule({
-			imports: [CrDetailComponent],
-			providers: [{ provide: SessionService, useValue: { user: users.approver } }],
-		});
-
-		await TestBed.compileComponents();
-
-		const api = TestBed.inject(CrApiService);
+		const { fixture, api } = await createFixture(users.approver, 'CR-1');
 		const rejectSpy = jest.spyOn(api, 'reject');
-
-		const fixture = TestBed.createComponent(CrDetailComponent);
-		fixture.componentInstance.id = 'CR-1';
-
-		fixture.detectChanges();
-		await flush();
-		fixture.detectChanges();
 
 		fixture.componentInstance.rejectControl.setValue('   Budget exceeds limit   ');
 		await fixture.componentInstance.reject();
@@ -165,22 +152,7 @@ describe('CrDetailComponent', () => {
 	});
 
 	it('ignores a second approve call while the first is still in flight', async () => {
-		TestBed.configureTestingModule({
-			imports: [CrDetailComponent],
-			providers: [{ provide: SessionService, useValue: { user: users.approver } }],
-		});
-
-		await TestBed.compileComponents();
-
-		const api = TestBed.inject(CrApiService);
-
-		const fixture = TestBed.createComponent(CrDetailComponent);
-		fixture.componentInstance.id = 'CR-1';
-
-		// Load the CR normally.
-		fixture.detectChanges();
-		await flush();
-		fixture.detectChanges();
+		const { fixture, api } = await createFixture(users.approver, 'CR-1');
 
 		// Only the approve call should be slow.
 		api.latencyMs = 20;
@@ -197,21 +169,7 @@ describe('CrDetailComponent', () => {
 	});
 
 	it('shows an action error when reject fails and keeps the CR pending', async () => {
-		TestBed.configureTestingModule({
-			imports: [CrDetailComponent],
-			providers: [{ provide: SessionService, useValue: { user: users.approver } }],
-		});
-
-		await TestBed.compileComponents();
-
-		const api = TestBed.inject(CrApiService);
-
-		const fixture = TestBed.createComponent(CrDetailComponent);
-		fixture.componentInstance.id = 'CR-1';
-
-		fixture.detectChanges();
-		await flush();
-		fixture.detectChanges();
+		const { fixture, api } = await createFixture(users.approver, 'CR-1');
 
 		// Give a valid rejection reason.
 		fixture.componentInstance.rejectControl.setValue('Budget exceeds limit');
