@@ -65,4 +65,25 @@ describe('CrDetailComponent', () => {
 		expect(status.getAttribute('data-status')).toBe('PENDING_APPROVAL');
 		expect(status.textContent).toContain('PENDING_APPROVAL');
 	});
+
+	it('renders diff rows with the correct data-kind and content', async () => {
+		const fixture = await render(users.approver, 'CR-1');
+
+		const rows = fixture.nativeElement.querySelectorAll('.cr-diff__row');
+		expect(rows.length).toBe(2);
+
+		const changedRow = fixture.nativeElement.querySelector(
+			'.cr-diff__row[data-kind="changed"]'
+		);
+		expect(changedRow).not.toBeNull();
+		expect(changedRow.textContent).toContain('SKU-A');
+		expect(changedRow.textContent).toContain('10 × USD 500.00');
+		expect(changedRow.textContent).toContain('11 × USD 500.00');
+
+		const unchangedRow = fixture.nativeElement.querySelector(
+			'.cr-diff__row[data-kind="unchanged"]'
+		);
+		expect(unchangedRow).not.toBeNull();
+		expect(unchangedRow.textContent).toContain('SKU-B');
+	});
 });
