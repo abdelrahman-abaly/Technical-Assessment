@@ -72,17 +72,13 @@ describe('CrDetailComponent', () => {
 		const rows = fixture.nativeElement.querySelectorAll('.cr-diff__row');
 		expect(rows.length).toBe(2);
 
-		const changedRow = fixture.nativeElement.querySelector(
-			'.cr-diff__row[data-kind="changed"]'
-		);
+		const changedRow = fixture.nativeElement.querySelector('.cr-diff__row[data-kind="changed"]');
 		expect(changedRow).not.toBeNull();
 		expect(changedRow.textContent).toContain('SKU-A');
 		expect(changedRow.textContent).toContain('10 × USD 500.00');
 		expect(changedRow.textContent).toContain('11 × USD 500.00');
 
-		const unchangedRow = fixture.nativeElement.querySelector(
-			'.cr-diff__row[data-kind="unchanged"]'
-		);
+		const unchangedRow = fixture.nativeElement.querySelector('.cr-diff__row[data-kind="unchanged"]');
 		expect(unchangedRow).not.toBeNull();
 		expect(unchangedRow.textContent).toContain('SKU-B');
 	});
@@ -114,6 +110,18 @@ describe('CrDetailComponent', () => {
 
 		expect(rejectBtn.disabled).toBe(false);
 	});
+	
+	it('keeps Reject disabled when the reason is only whitespace', async () => {
+		const fixture = await render(users.approver, 'CR-1');
+
+		const rejectBtn: HTMLButtonElement = fixture.nativeElement.querySelector('.cr-actions__reject-btn');
+
+		fixture.componentInstance.rejectControl.setValue('   ');
+		fixture.detectChanges();
+
+		expect(rejectBtn.disabled).toBe(true);
+	});
+
 
 	it('rejects a CR and updates the status and timeline', async () => {
 		const fixture = await render(users.approver, 'CR-1');
@@ -198,8 +206,6 @@ describe('CrDetailComponent', () => {
 		expect(status.textContent).toContain('PENDING_APPROVAL');
 
 		// The reject form should still be visible because the CR was not rejected.
-		expect(
-			fixture.nativeElement.querySelector('.cr-actions__reject')
-		).not.toBeNull();
+		expect(fixture.nativeElement.querySelector('.cr-actions__reject')).not.toBeNull();
 	});
 });

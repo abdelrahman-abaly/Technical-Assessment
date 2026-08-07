@@ -1,6 +1,6 @@
 import { Component, Input, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormControl, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { CrApiService } from '../../api/cr-api.service';
 import { SessionService } from '../../session/session.service';
 import { CrDetail, TimelineEntry } from '../../models/cr.models';
@@ -8,6 +8,11 @@ import { idle, loading, ViewState } from '../../common/view-state';
 import { computeDiff, DiffRow } from '../diff.util';
 import { formatMoney } from '../../common/money.util';
 import { canApprovePolicy } from '../../common/permissions';
+
+/** A reason of only whitespace doesn't count as a reason. */
+function notBlankValidator(control: AbstractControl): ValidationErrors | null {
+	return control.value && control.value.trim().length > 0 ? null : { required: true };
+}
 
 /**
  * Change Request DETAIL page: loads a CR and renders the diff/preview, the approval timeline, and
@@ -26,10 +31,9 @@ export class CrDetailComponent implements OnInit {
 	state: ViewState<CrDetail> = idle();
 	submitting = false;
 	actionError?: string;
-	// TODO: add validation so the form is invalid until a reason is entered.
 	rejectControl = new FormControl('', {
 		nonNullable: true,
-		validators: [Validators.required],
+		validators: [Validators.required, notBlankValidator],
 	});
 
 	constructor(private readonly api: CrApiService, private readonly session: SessionService) {}
@@ -64,13 +68,23 @@ export class CrDetailComponent implements OnInit {
 		return [...audit].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
 	}
 
+	/** Whether the loaded CR is in a status that permits approve/reject at all. */
+	private get isActionableStatus(): boolean {
+		return this.detail?.status === 'PENDING_APPROVAL';
+	}
+
+	/** Whether the current user holds an approve-scope policy (same policy gates approve and reject). */
+	private get hasApprovePolicy(): boolean {
+		return canApprovePolicy(this.session.user);
+	}
+
 	/** Whether the current user may approve the loaded CR. */
 	get canApprove(): boolean {
-		return this.detail?.status === 'PENDING_APPROVAL' && canApprovePolicy(this.session.user);
+		return this.isActionableStatus && this.hasApprovePolicy;
 	}
 
 	get canReject(): boolean {
-		return this.detail?.status === 'PENDING_APPROVAL' && canApprovePolicy(this.session.user);
+		return this.isActionableStatus && this.hasApprovePolicy;
 	}
 
 	fmt(amount: number): string {
@@ -111,7 +125,7 @@ export class CrDetailComponent implements OnInit {
 		this.actionError = undefined;
 
 		try {
-			const updated = await this.api.reject(this.session.user, this.detail.id, new Date().toISOString(), this.rejectControl.value);
+			const updated = await this.api.reject(this.session.user, this.detail.id, new Date().toISOString(), this.rejectControl.value.trim());
 
 			this.state = {
 				status: 'loaded',
