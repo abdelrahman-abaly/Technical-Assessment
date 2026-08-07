@@ -161,6 +161,11 @@ button:disabled {
 	padding: 0.75rem 0;
 }
 
+/* Same look as .cr-list__empty today, kept as a separate class since it's a distinct
+   semantic state (data exists but the filter matches none of it, not "no data at all"). */
+.cr-list__no-match {
+}
+
 .cr-list__loading,
 .cr-detail__loading {
 	display: flex;

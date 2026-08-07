@@ -18,7 +18,7 @@
 
 	<p *ngIf="state.status === 'empty'" class="cr-list__empty">No change requests to show.</p>
 
-	<p *ngIf="hasNoFilterMatches" class="cr-list__empty">No change requests match this filter.</p>
+	<p *ngIf="hasNoFilterMatches" class="cr-list__empty cr-list__no-match">No change requests match this filter.</p>
 
 	<table *ngIf="state.status === 'loaded' && !hasNoFilterMatches" class="cr-list__table">
 		<thead>

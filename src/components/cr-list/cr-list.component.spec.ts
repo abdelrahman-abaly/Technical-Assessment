@@ -54,7 +54,7 @@ describe('CrListComponent', () => {
 		fixture.componentInstance.onFilterChange('CANCELLED'); // no CR-1/2/3 has this status
 		fixture.detectChanges();
 
-		const message = fixture.nativeElement.querySelector('.cr-list__empty');
+		const message = fixture.nativeElement.querySelector('.cr-list__no-match');
 		expect(message).not.toBeNull();
 		expect(message.textContent).toContain('match this filter');
 		expect(fixture.nativeElement.querySelector('.cr-list__table')).toBeNull();
