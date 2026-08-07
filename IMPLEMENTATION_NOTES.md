@@ -24,7 +24,7 @@ Implemented the `visibleRows` getter in `cr-list.component.ts`.
 
 When the selected filter is `ALL`, the component returns every loaded change request. Otherwise, it filters the existing data by the selected status before rendering.
 
-The loading, loaded, empty, and error states were already implemented correctly, so no additional UI changes were necessary.
+The loading, loaded, empty, and error states were already implemented correctly. I did add one small addition on top of them: a `hasNoFilterMatches` getter that distinguishes "the org has no change requests at all" (the existing `empty` state) from "the org has change requests, but none match the current filter." Without it, filtering to a status with zero matches silently rendered an empty table with no explanation.
 
 ---
 
@@ -66,12 +66,13 @@ The loading, loaded, empty, and error states were already implemented correctly,
 
 ### Task 5 – Tests
 
-Added new tests across the existing spec files (18 tests in total, all passing).
+Added new tests across the existing spec files (19 tests in total, all passing).
 
 **`cr-list.component.spec.ts`**
 
 * Verified that filtering updates the rendered rows correctly.
 * Verified that switching back to `ALL` restores the complete list.
+* Verified that a filter with zero matches shows the "no matches" message instead of an empty table.
 
 **`cr-detail.component.spec.ts`**
 
@@ -120,6 +121,7 @@ During the implementation I tried to preserve a few rules that should always rem
 | A failed action should never discard the loaded request.              | Failures only update `actionError`; the current `ViewState` remains unchanged.                                |
 | The component should always leave the submitting state.               | Both action methods reset `submitting` inside a `finally` block.                                              |
 | Rendering helpers should never mutate source data.                    | The diff is computed into a new array, and the timeline sorts a shallow copy of the audit history.            |
+| A filter matching zero rows should never look identical to "no data at all". | `hasNoFilterMatches` shows a distinct message and hides the table when the org has data but the filter excludes all of it. |
 
 ## 4. Testing Strategy
 
