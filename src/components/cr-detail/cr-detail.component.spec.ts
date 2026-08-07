@@ -86,4 +86,15 @@ describe('CrDetailComponent', () => {
 		expect(unchangedRow).not.toBeNull();
 		expect(unchangedRow.textContent).toContain('SKU-B');
 	});
+
+	it('renders the approval timeline in chronological order', async () => {
+		const fixture = await render(users.approver, 'CR-1');
+
+		const actions = fixture.nativeElement.querySelectorAll('.cr-timeline__action');
+
+		expect(actions.length).toBe(3);
+		expect(actions[0].textContent.trim()).toBe('CREATE');
+		expect(actions[1].textContent.trim()).toBe('SUBMIT');
+		expect(actions[2].textContent.trim()).toBe('SEND_FOR_APPROVAL');
+	});
 });
