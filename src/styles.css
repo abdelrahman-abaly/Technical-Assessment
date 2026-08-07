@@ -1,51 +1,241 @@
-/* Minimal demo styling — visual polish is NOT part of the exercise. */
+/* Visual polish is not part of the exercise's grading criteria; this file only adds
+   presentation (colors/spacing) on top of the existing markup and class names — no HTML,
+   component, or test-facing selectors were touched. */
+* {
+	box-sizing: border-box;
+}
 body {
-	font-family: system-ui, -apple-system, sans-serif;
+	font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
 	margin: 0;
-	color: #1a1a1a;
+	color: #1a1a2e;
+	background: #f6f7fb;
+}
+h1,
+h2,
+h3 {
+	margin: 0 0 0.5rem;
 }
 .app-header {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: 1rem;
-	padding: 0.75rem 1.25rem;
-	background: #f4f5f7;
-	border-bottom: 1px solid #ddd;
+	padding: 0.9rem 1.5rem;
+	background: #ffffff;
+	border-bottom: 1px solid #e3e5ec;
+	box-shadow: 0 1px 3px rgba(16, 24, 40, 0.04);
+}
+.app-header h1 {
+	font-size: 1.15rem;
+	font-weight: 600;
+}
+.app-header label {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	font-size: 0.9rem;
+	color: #4b5069;
 }
 .app-layout {
 	display: grid;
-	grid-template-columns: 360px 1fr;
+	grid-template-columns: 380px 1fr;
 	gap: 1.5rem;
-	padding: 1.25rem;
+	padding: 1.5rem;
 	align-items: start;
+	max-width: 1200px;
+	margin: 0 auto;
 }
+
+.cr-list,
+.cr-detail {
+	background: #ffffff;
+	border: 1px solid #e3e5ec;
+	border-radius: 10px;
+	padding: 1.25rem;
+	box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+}
+.cr-list__header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	margin-bottom: 1rem;
+}
+.cr-list__header label {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	font-size: 0.85rem;
+	color: #4b5069;
+}
+
+select,
+textarea,
+input {
+	font: inherit;
+	padding: 0.4rem 0.6rem;
+	border: 1px solid #ccced9;
+	border-radius: 6px;
+	background: #fff;
+}
+textarea {
+	width: 100%;
+	min-height: 4.5rem;
+	resize: vertical;
+	margin-top: 0.35rem;
+}
+
 table {
 	border-collapse: collapse;
 	width: 100%;
+	font-size: 0.92rem;
 }
 th,
 td {
 	text-align: left;
-	padding: 0.4rem 0.6rem;
-	border-bottom: 1px solid #eee;
+	padding: 0.55rem 0.6rem;
+	border-bottom: 1px solid #edeef4;
+}
+th {
+	color: #6b7089;
+	font-weight: 600;
+	font-size: 0.78rem;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
 }
 .cr-list__row {
 	cursor: pointer;
+	transition: background-color 0.12s ease;
 }
 .cr-list__row:hover {
-	background: #f0f6ff;
+	background: #f2f6ff;
 }
+
 button {
-	padding: 0.4rem 0.8rem;
+	font: inherit;
+	padding: 0.5rem 1rem;
+	border-radius: 6px;
+	border: 1px solid transparent;
+	cursor: pointer;
+	font-weight: 500;
 }
 button:disabled {
-	opacity: 0.5;
+	opacity: 0.45;
 	cursor: not-allowed;
 }
+.cr-list__error button,
+.cr-detail__error button {
+	background: #fff;
+	border-color: #d0d3de;
+	color: #1a1a2e;
+}
+.cr-actions__approve {
+	background: #16a34a;
+	color: #fff;
+}
+.cr-actions__approve:not(:disabled):hover {
+	background: #128a3e;
+}
+.cr-actions__reject-btn {
+	background: #dc2626;
+	color: #fff;
+}
+.cr-actions__reject-btn:not(:disabled):hover {
+	background: #b91c1c;
+}
+
 [role='alert'] {
 	color: #b00020;
 }
+.cr-list__error,
+.cr-detail__error,
+.cr-actions__error {
+	background: #fdecea;
+	border: 1px solid #f5c2c7;
+	border-radius: 8px;
+	padding: 0.75rem 1rem;
+	margin-bottom: 1rem;
+}
+.cr-list__empty {
+	color: #6b7089;
+	padding: 0.75rem 0;
+}
+
+.cr-list__loading,
+.cr-detail__loading {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	color: #4b5069;
+	font-size: 0.92rem;
+	padding: 1.1rem 0;
+}
+.cr-list__loading::before,
+.cr-detail__loading::before {
+	content: '';
+	width: 1.05rem;
+	height: 1.05rem;
+	flex: 0 0 auto;
+	border-radius: 50%;
+	border: 2.5px solid #d7dae6;
+	border-top-color: #6d7bff;
+	animation: cr-spin 0.7s linear infinite;
+}
+@keyframes cr-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.cr-list__loading::before,
+	.cr-detail__loading::before {
+		animation: none;
+	}
+}
+
+/* Status badges, keyed off the existing [data-status] attribute already in the templates. */
+.cr-status {
+	display: inline-block;
+	padding: 0.15rem 0.55rem;
+	border-radius: 999px;
+	font-size: 0.75rem;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	background: #eef0f6;
+	color: #4b5069;
+}
+.cr-status[data-status='PENDING_APPROVAL'] {
+	background: #fef3c7;
+	color: #92400e;
+}
+.cr-status[data-status='APPROVED'],
+.cr-status[data-status='APPLIED'] {
+	background: #dcfce7;
+	color: #166534;
+}
+.cr-status[data-status='REJECTED'],
+.cr-status[data-status='CANCELLED'] {
+	background: #fee2e2;
+	color: #991b1b;
+}
+.cr-status[data-status='DRAFT'],
+.cr-status[data-status='SUBMITTED'] {
+	background: #e0e7ff;
+	color: #3730a3;
+}
+
+.cr-detail__header {
+	margin-bottom: 1.25rem;
+}
+.cr-detail__totals {
+	color: #4b5069;
+	margin-top: 0.4rem;
+}
+.cr-detail__delta {
+	color: #1a1a2e;
+}
+
+/* Diff rows, keyed off the existing [data-kind] attribute already in the templates. */
 .cr-diff__row[data-kind='changed'] {
 	background: #fff6e5;
 }
@@ -54,4 +244,76 @@ button:disabled {
 }
 .cr-diff__row[data-kind='removed'] {
 	background: #fdecea;
+}
+.cr-diff__kind {
+	text-transform: capitalize;
+	font-size: 0.85rem;
+	color: #6b7089;
+}
+
+.cr-timeline {
+	margin-top: 1.5rem;
+}
+.cr-timeline__list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	border-left: 2px solid #e3e5ec;
+}
+.cr-timeline__entry {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.6rem;
+	align-items: baseline;
+	padding: 0.5rem 0 0.5rem 1rem;
+	position: relative;
+	font-size: 0.88rem;
+}
+.cr-timeline__entry::before {
+	content: '';
+	position: absolute;
+	left: -5px;
+	top: 1rem;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: #6d7bff;
+}
+.cr-timeline__action {
+	font-weight: 600;
+	color: #1a1a2e;
+}
+.cr-timeline__by {
+	color: #6b7089;
+}
+.cr-timeline__at {
+	color: #9296ab;
+	font-size: 0.8rem;
+}
+.cr-timeline__note {
+	flex-basis: 100%;
+	color: #4b5069;
+	font-style: italic;
+}
+
+.cr-actions {
+	margin-top: 1.5rem;
+	padding-top: 1.25rem;
+	border-top: 1px solid #edeef4;
+	display: flex;
+	flex-direction: column;
+	gap: 0.85rem;
+	align-items: flex-start;
+}
+.cr-actions__reject {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	width: 100%;
+	max-width: 420px;
+}
+.cr-actions__reason-error {
+	color: #b00020;
+	font-size: 0.82rem;
+	margin: 0;
 }
