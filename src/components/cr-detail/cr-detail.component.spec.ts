@@ -97,4 +97,10 @@ describe('CrDetailComponent', () => {
 		expect(actions[1].textContent.trim()).toBe('SUBMIT');
 		expect(actions[2].textContent.trim()).toBe('SEND_FOR_APPROVAL');
 	});
+
+	it('hides the reject section entirely for a read-only viewer', async () => {
+		const fixture = await render(users.viewer, 'CR-1');
+		const rejectSection = fixture.nativeElement.querySelector('.cr-actions__reject');
+		expect(rejectSection).toBeNull();
+	});
 });
