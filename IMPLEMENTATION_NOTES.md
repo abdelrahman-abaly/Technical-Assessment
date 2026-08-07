@@ -26,6 +26,8 @@ When the selected filter is `ALL`, the component returns every loaded change req
 
 The loading, loaded, empty, and error states were already implemented correctly. I did add one small addition on top of them: a `hasNoFilterMatches` getter that distinguishes "the org has no change requests at all" (the existing `empty` state) from "the org has change requests, but none match the current filter." Without it, filtering to a status with zero matches silently rendered an empty table with no explanation.
 
+The "no matches" message uses its own `cr-list__no-match` class (kept visually identical to `cr-list__empty` for now) rather than reusing `cr-list__empty`, since the two represent different states and giving them separate class names avoids confusing them later.
+
 ---
 
 ### Task 3 – Detail UI
@@ -66,13 +68,15 @@ The loading, loaded, empty, and error states were already implemented correctly.
 
 ### Task 5 – Tests
 
-Added new tests across the existing spec files (19 tests in total, all passing).
+Added new tests across the existing spec files (20 tests in total, all passing).
 
 **`cr-list.component.spec.ts`**
 
 * Verified that filtering updates the rendered rows correctly.
 * Verified that switching back to `ALL` restores the complete list.
 * Verified that a filter with zero matches shows the "no matches" message instead of an empty table.
+
+(The filter/reset behavior was originally one test; I later split it into two focused tests — one per behavior — so each failure points directly at what broke.)
 
 **`cr-detail.component.spec.ts`**
 
@@ -133,6 +137,8 @@ For approve and reject scenarios, I injected the real `CrApiService` through `Te
 
 One issue I ran into was that increasing `latencyMs` before the initial page load also delayed the component's first request. Since the helper only waited for a single event loop cycle, the component hadn't finished loading yet, causing one of the tests to fail unexpectedly. I fixed this by changing the API behavior only after the initial load completed, allowing the component to reach a stable state before testing the action methods.
 
+Several detail-component tests needed the injected `CrApiService` (to set `failNext`/`latencyMs` or spy on a method before triggering an action), which meant repeating the same `TestBed` setup and initial-load boilerplate. I extracted that into a `createFixture()` helper that returns both the `fixture` and the `api`, and kept the simpler `render()` helper (returning just the `fixture`) for tests that only need to read the rendered output.
+
 The diff utility is tested separately through pure unit tests because it doesn't depend on Angular or the DOM.
 
 Given the scope of the assessment, I didn't add end-to-end tests. I also didn't expand the existing list loading/error tests since my changes were limited to the filtering logic and that behavior is already covered by the new filter tests.
@@ -174,7 +180,5 @@ If I had more time, there are a few areas I would improve beyond the assessment 
 * Refresh the list automatically after a successful approve or reject action so both screens always stay synchronized.
 
 * Add more failure-path tests for the list component to match the coverage already added for the detail component.
-
-* Extract some of the repeated testing setup used by the approve and reject tests into a small shared helper to reduce duplication and make future tests easier to maintain.
 
 * If the application continued to grow, I'd also consider introducing a shared state layer between the list and detail views to simplify data synchronization and reduce duplicate loading logic.
